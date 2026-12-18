@@ -3,12 +3,292 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>random</title>
+  <title>Sudoku</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, sans-serif;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      background: #f0f0f0;
+      color: #333;
+    }
+    main { text-align: center; padding: 1em; }
+    h1 { margin-bottom: 0.3em; font-size: 1.5em; }
+    #timer { font-variant-numeric: tabular-nums; color: #666; margin-bottom: 0.5em; }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      width: min(90vw, 450px);
+      height: min(90vw, 450px);
+      margin: 0 auto 0.5em;
+      border: 3px solid #333;
+      background: #fff;
+    }
+    .cell {
+      display: grid;
+      place-items: center;
+      font-size: clamp(1rem, 4vw, 1.5rem);
+      border: 1px solid #ccc;
+      cursor: pointer;
+      user-select: none;
+      background: #fff;
+    }
+    .cell:nth-child(3n) { border-right: 2px solid #333; }
+    .cell:nth-child(9n) { border-right: 1px solid #ccc; }
+    .cell:nth-child(n+19):nth-child(-n+27),
+    .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid #333; }
+    .cell.given { font-weight: bold; color: #000; cursor: default; }
+    .cell.selected { background: #cce5ff; }
+    .cell.highlight { background: #e6f0ff; }
+    .cell.error { color: #e00; background: #ffecec; }
+    .cell.hint { color: #0066cc; }
+    #controls { display: flex; gap: 0.5em; justify-content: center; flex-wrap: wrap; margin-bottom: 0.5em; }
+    #numpad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; width: min(90vw, 450px); margin: 0 auto 0.5em; }
+    button {
+      padding: 0.5em 0.8em;
+      font-size: 1rem;
+      border: 1px solid #999;
+      border-radius: 4px;
+      background: #fff;
+      cursor: pointer;
+    }
+    button:hover { background: #e8e8e8; }
+    #numpad button { padding: 0.6em 0; font-size: 1.1rem; }
+    #message { min-height: 1.5em; font-weight: bold; }
+    #message.win { color: #080; }
+  </style>
 </head>
 <body>
-  <p>This site contains things I am working on. For now:</p>
-  <ul>
-    <li><a href="quotes.html">Quotes</a> is an infinite scroll of random insightful quotes</li>
-  </ul>
+  <main>
+    <h1>Sudoku</h1>
+    <p id="timer">00:00</p>
+    <div id="board"></div>
+    <div id="numpad"></div>
+    <div id="controls">
+      <button id="new-game">New Game</button>
+      <button id="hint">Hint</button>
+      <button id="erase">Erase</button>
+    </div>
+    <p id="message"></p>
+  </main>
+  <script>
+    const boardEl = document.getElementById("board");
+    const numpadEl = document.getElementById("numpad");
+    const messageEl = document.getElementById("message");
+    const timerEl = document.getElementById("timer");
+
+    let puzzle = [];
+    let solution = [];
+    let givens = new Set();
+    let selected = null;
+    let startTime = null;
+    let timerInterval = null;
+    let gameOver = false;
+
+    function isValid(grid, r, c, n) {
+      for (let i = 0; i < 9; i++) {
+        if (grid[r][i] === n || grid[i][c] === n) return false;
+      }
+      const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 3; j++)
+          if (grid[br + i][bc + j] === n) return false;
+      return true;
+    }
+
+    function generateSolution() {
+      const grid = Array.from({ length: 9 }, () => Array(9).fill(0));
+      function fill(pos) {
+        if (pos === 81) return true;
+        const r = Math.floor(pos / 9), c = pos % 9;
+        const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+        for (const n of nums) {
+          if (isValid(grid, r, c, n)) {
+            grid[r][c] = n;
+            if (fill(pos + 1)) return true;
+            grid[r][c] = 0;
+          }
+        }
+        return false;
+      }
+      fill(0);
+      return grid;
+    }
+
+    function countSolutions(grid) {
+      const g = grid.map(row => row.slice());
+      let count = 0;
+      function solve() {
+        for (let r = 0; r < 9; r++) {
+          for (let c = 0; c < 9; c++) {
+            if (g[r][c] === 0) {
+              for (let n = 1; n <= 9; n++) {
+                if (isValid(g, r, c, n)) {
+                  g[r][c] = n;
+                  solve();
+                  g[r][c] = 0;
+                  if (count > 1) return;
+                }
+              }
+              return;
+            }
+          }
+        }
+        count++;
+      }
+      solve();
+      return count;
+    }
+
+    function makePuzzle(sol, clues) {
+      const p = sol.map(row => row.slice());
+      const positions = Array.from({ length: 81 }, (_, i) => i).sort(() => Math.random() - 0.5);
+      let removed = 0;
+      const target = 81 - clues;
+      for (const pos of positions) {
+        if (removed >= target) break;
+        const r = Math.floor(pos / 9), c = pos % 9;
+        if (p[r][c] === 0) continue;
+        const backup = p[r][c];
+        p[r][c] = 0;
+        if (countSolutions(p) !== 1) {
+          p[r][c] = backup;
+        } else {
+          removed++;
+        }
+      }
+      return p;
+    }
+
+    function startTimer() {
+      startTime = Date.now();
+      clearInterval(timerInterval);
+      timerEl.textContent = "00:00";
+      timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const m = String(Math.floor(elapsed / 60)).padStart(2, "0");
+        const s = String(elapsed % 60).padStart(2, "0");
+        timerEl.textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function isPeer(a, b) {
+      if (a.r === b.r && a.c === b.c) return false;
+      if (a.r === b.r || a.c === b.c) return true;
+      return Math.floor(a.r / 3) === Math.floor(b.r / 3) &&
+             Math.floor(a.c / 3) === Math.floor(b.c / 3);
+    }
+
+    function render() {
+      boardEl.innerHTML = "";
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          const val = puzzle[r][c];
+          if (val !== 0) {
+            cell.textContent = val;
+            if (givens.has(r * 9 + c)) cell.classList.add("given");
+            if (!givens.has(r * 9 + c) && val !== solution[r][c]) cell.classList.add("error");
+          }
+          if (selected) {
+            if (selected.r === r && selected.c === c) cell.classList.add("selected");
+            else if (isPeer(selected, { r, c })) cell.classList.add("highlight");
+          }
+          cell.addEventListener("click", () => {
+            if (gameOver) return;
+            selected = { r, c };
+            render();
+          });
+          boardEl.appendChild(cell);
+        }
+      }
+      checkWin();
+    }
+
+    function enterNumber(n) {
+      if (!selected || gameOver) return;
+      const { r, c } = selected;
+      if (givens.has(r * 9 + c)) return;
+      puzzle[r][c] = puzzle[r][c] === n ? 0 : n;
+      render();
+    }
+
+    function erase() {
+      if (!selected || gameOver) return;
+      const { r, c } = selected;
+      if (givens.has(r * 9 + c)) return;
+      puzzle[r][c] = 0;
+      render();
+    }
+
+    function hint() {
+      if (!selected || gameOver) return;
+      const { r, c } = selected;
+      if (givens.has(r * 9 + c)) return;
+      puzzle[r][c] = solution[r][c];
+      render();
+      const cell = boardEl.children[r * 9 + c];
+      if (cell) cell.classList.add("hint");
+    }
+
+    function checkWin() {
+      for (let r = 0; r < 9; r++)
+        for (let c = 0; c < 9; c++)
+          if (puzzle[r][c] !== solution[r][c]) return;
+      gameOver = true;
+      clearInterval(timerInterval);
+      messageEl.textContent = "🎉 Solved!";
+      messageEl.className = "win";
+    }
+
+    function newGame() {
+      gameOver = false;
+      messageEl.textContent = "";
+      messageEl.className = "";
+      solution = generateSolution();
+      puzzle = makePuzzle(solution, 40);
+      givens = new Set();
+      for (let r = 0; r < 9; r++)
+        for (let c = 0; c < 9; c++)
+          if (puzzle[r][c] !== 0) givens.add(r * 9 + c);
+      selected = null;
+      render();
+      startTimer();
+    }
+
+    function buildNumpad() {
+      for (let n = 1; n <= 9; n++) {
+        const btn = document.createElement("button");
+        btn.textContent = n;
+        btn.addEventListener("click", () => enterNumber(n));
+        numpadEl.appendChild(btn);
+      }
+    }
+
+    document.getElementById("new-game").addEventListener("click", newGame);
+    document.getElementById("hint").addEventListener("click", hint);
+    document.getElementById("erase").addEventListener("click", erase);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key >= "1" && e.key <= "9") enterNumber(+e.key);
+      else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") erase();
+      else if (e.key.startsWith("Arrow") && selected) {
+        e.preventDefault();
+        const dr = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+        const dc = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        selected = {
+          r: Math.max(0, Math.min(8, selected.r + dr)),
+          c: Math.max(0, Math.min(8, selected.c + dc)),
+        };
+        render();
+      }
+    });
+
+    buildNumpad();
+    newGame();
+  </script>
 </body>
 </html>
