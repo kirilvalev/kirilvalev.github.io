@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="[Short professional summary]">
+  <title>[Your Name] — CV</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f4f4f5;
+      color: #1f2933;
+      font-family: system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    main {
+      max-width: 800px;
+      margin: 2rem auto;
+      padding: 2rem;
+      background: #fff;
+    }
+    header { border-bottom: 2px solid #1f2933; }
+    h1 { margin: 0; font-size: 2rem; }
+    h2 { margin: 0 0 0.75rem; font-size: 1.1rem; }
+    h3 { margin: 0; font-size: 1rem; }
+    p { margin: 0.5rem 0; }
+    section { margin-top: 1.5rem; }
+    address { margin: 0.75rem 0; font-style: normal; }
+    ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+    .contact {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.25rem;
+      padding: 0;
+      list-style: none;
+    }
+    .meta { color: #52606d; }
+    @media (max-width: 600px) {
+      main { margin: 0; padding: 1.25rem; }
+    }
+    @media print {
+      body { background: #fff; }
+      main { max-width: none; margin: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>[Your Name]</h1>
+      <p>[Professional Title]</p>
+      <address>
+        <ul class="contact">
+          <li>[Email Address]</li>
+          <li>[Phone Number]</li>
+          <li>[City, Country]</li>
+          <li>[Website or Profile URL]</li>
+        </ul>
+      </address>
+    </header>
+
+    <section aria-labelledby="profile-heading">
+      <h2 id="profile-heading">Profile</h2>
+      <p>[Brief professional summary and career objective]</p>
+    </section>
+
+    <section aria-labelledby="experience-heading">
+      <h2 id="experience-heading">Experience</h2>
+      <article>
+        <h3>[Job Title] — [Company]</h3>
+        <p class="meta">[Start Date] – [End Date] · [Location]</p>
+        <ul>
+          <li>[Key responsibility or achievement]</li>
+          <li>[Key responsibility or achievement]</li>
+        </ul>
+      </article>
+    </section>
+
+    <section aria-labelledby="education-heading">
+      <h2 id="education-heading">Education</h2>
+      <article>
+        <h3>[Degree or Qualification] — [Institution]</h3>
+        <p class="meta">[Start Date] – [End Date] · [Location]</p>
+        <p>[Relevant detail or achievement]</p>
+      </article>
+    </section>
+
+    <section aria-labelledby="skills-heading">
+      <h2 id="skills-heading">Skills</h2>
+      <ul>
+        <li>[Skill or technology]</li>
+        <li>[Skill or technology]</li>
+        <li>[Skill or technology]</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
